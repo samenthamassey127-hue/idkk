@@ -36,7 +36,7 @@ export function AuthModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-950 border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
+      <div className="w-full max-w-md liquid-glass rounded-2xl p-6 relative">
         <button
           onClick={onClose}
           aria-label="Close modal"

@@ -338,7 +338,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#07090D] text-zinc-100 selection:bg-sky-500 selection:text-zinc-950">
+    <div className="min-h-screen text-zinc-100 selection:bg-sky-500 selection:text-zinc-950">
       <Nav
         mobileOpen={mobileOpen}
         onToggleMobile={() => setMobileOpen((o) => !o)}

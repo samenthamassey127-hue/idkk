@@ -59,7 +59,7 @@ export const AskOrbitlyAssistant: React.FC<AskOrbitlyAssistantProps> = ({
   }
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-2xl backdrop-blur-xl">
+    <div className="liquid-glass rounded-2xl p-6 sm:p-8">
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
