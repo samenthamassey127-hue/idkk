@@ -1,4 +1,16 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useState } from 'react'
+import {
+  Globe2,
+  ShieldAlert,
+  SatelliteDish,
+  Rocket,
+  BookOpen,
+  LayoutDashboard,
+  Sparkles,
+  FlaskConical,
+  Menu,
+  X,
+} from 'lucide-react'
 import { SearchBar } from './components/SearchBar'
 import { SatellitePanel } from './components/SatellitePanel'
 import { FeaturedSatellites } from './components/FeaturedSatellites'
@@ -59,14 +71,56 @@ function GridOverlay() {
   )
 }
 
+type ViewId =
+  | 'explore'
+  | 'conjunctions'
+  | 'passes'
+  | 'launches'
+  | 'concepts'
+  | 'dashboard'
+  | 'assistant'
+  | 'validation'
+
+const MENU_ITEMS: Array<{
+  id: ViewId
+  label: string
+  sublabel: string
+  icon: typeof Globe2
+  badge?: string
+  accent: string
+}> = [
+  { id: 'explore', label: '3D Orbit Map', sublabel: 'Live SGP4 Globe & Search', icon: Globe2, accent: 'text-cyan-400' },
+  { id: 'conjunctions', label: 'Debris Radar', sublabel: 'Collision & Δv Screening', icon: ShieldAlert, badge: 'NEW', accent: 'text-rose-400' },
+  { id: 'passes', label: 'Disaster EO', sublabel: 'Climate & Crisis Passes', icon: SatelliteDish, badge: 'NEW', accent: 'text-emerald-400' },
+  { id: 'launches', label: 'Rocket Radar', sublabel: 'Live Launch Countdowns', icon: Rocket, accent: 'text-amber-400' },
+  { id: 'concepts', label: 'Space Concepts', sublabel: 'ELI10 & College Physics', icon: BookOpen, accent: 'text-indigo-400' },
+  { id: 'dashboard', label: 'My Dashboard', sublabel: 'Role-Based Telemetry', icon: LayoutDashboard, accent: 'text-purple-400' },
+  { id: 'assistant', label: 'Ask ORBITLY AI', sublabel: 'Gemini Telemetry Chat', icon: Sparkles, accent: 'text-cyan-300' },
+  { id: 'validation', label: 'Validation Suite', sublabel: 'Live SGP4 Accuracy', icon: FlaskConical, badge: '4/4', accent: 'text-emerald-300' },
+]
+
 // ──────────────────────────────────────────────────
-// Navigation
+// Navigation (Top bar + Side Menu)
 // ──────────────────────────────────────────────────
-function Nav() {
+function Nav({
+  mobileOpen,
+  onToggleMobile,
+}: {
+  mobileOpen: boolean
+  onToggleMobile: () => void
+}) {
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 px-6 py-4 backdrop-blur-md bg-slate-950/70 border-b border-slate-800/60">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+    <nav className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-3.5 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/60">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
+          <button
+            onClick={onToggleMobile}
+            aria-label="Toggle navigation menu"
+            className="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
+          >
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+
           {/* Logo */}
           <div className="w-8 h-8 relative">
             <div className="absolute inset-0 bg-cyan-500/20 rounded-full animate-pulse-slow" />
@@ -77,23 +131,100 @@ function Nav() {
             </svg>
           </div>
           <span className="text-white font-bold text-lg tracking-tight">ORBITLY</span>
-          <span className="text-cyan-400/60 text-xs font-mono ml-1 px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
+          <span className="text-cyan-400/80 text-xs font-mono ml-1 px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
             v2.0 PRO
           </span>
         </div>
 
-        <div className="hidden lg:flex items-center gap-6 text-xs font-medium text-slate-300">
-          <a href="#explore" className="hover:text-cyan-400 transition-colors">3D Map</a>
-          <a href="#conjunctions" className="hover:text-rose-400 transition-colors">Debris Radar</a>
-          <a href="#passes" className="hover:text-emerald-400 transition-colors">Disaster EO</a>
-          <a href="#launches" className="hover:text-cyan-400 transition-colors">Rocket Radar</a>
-          <a href="#concepts" className="hover:text-cyan-400 transition-colors">Concepts</a>
-          <a href="#dashboard" className="hover:text-cyan-400 transition-colors">My Dashboard</a>
-          <a href="#assistant" className="hover:text-cyan-400 transition-colors">Ask AI</a>
-          <a href="#validation" className="hover:text-cyan-400 transition-colors">Validation</a>
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full">
+          <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+          <span className="text-emerald-400 text-[11px] font-mono font-semibold">
+            LIVE CelesTrak · SGP4 · Gemini AI
+          </span>
         </div>
       </div>
     </nav>
+  )
+}
+
+function SideMenu({
+  activeView,
+  onSelect,
+  mobileOpen,
+  onCloseMobile,
+}: {
+  activeView: ViewId
+  onSelect: (id: ViewId) => void
+  mobileOpen: boolean
+  onCloseMobile: () => void
+}) {
+  const list = (
+    <div className="flex flex-col h-full justify-between p-4">
+      <div>
+        <div className="text-[10px] font-mono uppercase tracking-widest text-slate-500 px-3 mb-3">
+          Mission Control Views
+        </div>
+        <div className="space-y-1.5">
+          {MENU_ITEMS.map((item) => {
+            const Icon = item.icon
+            const active = activeView === item.id
+            return (
+              <button
+                key={item.id}
+                onClick={() => {
+                  onSelect(item.id)
+                  onCloseMobile()
+                }}
+                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
+                  active
+                    ? 'bg-cyan-500/15 border-cyan-500/40 text-white shadow-lg shadow-cyan-500/5'
+                    : 'bg-transparent border-transparent text-slate-400 hover:bg-slate-900/80 hover:text-slate-200'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? item.accent : 'text-slate-500'}`} />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">{item.label}</div>
+                    <div className="text-[10px] text-slate-500 truncate">{item.sublabel}</div>
+                  </div>
+                </div>
+                {item.badge && (
+                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700 shrink-0">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="mt-6 pt-4 border-t border-slate-800/80 px-2 text-[11px] text-slate-500 font-mono space-y-1">
+        <div>100% Real TLE Telemetry</div>
+        <a href="/api/health" target="_blank" className="text-cyan-400/80 hover:text-cyan-300 block">
+          /api/health · System Status ↗
+        </a>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      {/* Desktop fixed sidebar */}
+      <aside className="hidden lg:block fixed top-[61px] left-0 bottom-0 w-64 bg-slate-950/85 backdrop-blur-md border-r border-slate-800/70 z-40 overflow-y-auto">
+        {list}
+      </aside>
+
+      {/* Mobile slide-over drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-40 flex pt-[61px]">
+          <div className="fixed inset-0 bg-black/60" onClick={onCloseMobile} />
+          <aside className="relative w-72 max-w-[85vw] bg-slate-950 border-r border-slate-800 h-full overflow-y-auto z-50">
+            {list}
+          </aside>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -306,14 +437,18 @@ export default function App() {
   useFeaturedSatellites()
   const { selectSatellite } = useSelectSatellite()
   const { selectedSatellite } = useOrbitlyStore()
+  const [activeView, setActiveView] = useState<ViewId>('explore')
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  const handleSelectView = (view: ViewId) => {
+    setActiveView(view)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   const handleSelectSatelliteFromConcept = (noradId: string) => {
     selectSatellite(noradId)
-    // Smooth scroll up to 3D Globe
-    const el = document.getElementById('explore')
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' })
-    }
+    setActiveView('explore')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -329,58 +464,76 @@ export default function App() {
       <div className="fixed top-1/4 -right-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-1/4 -left-32 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Content Stack */}
-      <div className="relative z-10 space-y-12">
-        <Nav />
-        <Hero />
+      <Nav mobileOpen={mobileOpen} onToggleMobile={() => setMobileOpen((o) => !o)} />
+      <SideMenu
+        activeView={activeView}
+        onSelect={handleSelectView}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
 
-        {/* 1. Live 3D Globe Orbit Explorer */}
-        <GlobeSection />
+      {/* Main Content Area beside Side Menu */}
+      <main className="relative z-10 lg:pl-64 pt-[61px] min-h-screen flex flex-col justify-between">
+        <div className="py-6 space-y-8">
+          {activeView === 'explore' && (
+            <>
+              <Hero />
+              <GlobeSection />
+              <DataSources />
+            </>
+          )}
 
-        {/* 2. Space Debris & Conjunction Collision Risk Radar */}
-        <section id="conjunctions" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <ConjunctionRadar
-            selectedSatelliteId={selectedSatellite?.satellite.id}
-            onSelectSatellite={handleSelectSatelliteFromConcept}
-          />
-        </section>
+          {activeView === 'conjunctions' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <ConjunctionRadar
+                selectedSatelliteId={selectedSatellite?.satellite.id}
+                onSelectSatellite={handleSelectSatelliteFromConcept}
+              />
+            </section>
+          )}
 
-        {/* 3. Earth Observation & Disaster Response Pass Planner */}
-        <section id="passes" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <DisasterPassPlanner onSelectSatellite={handleSelectSatelliteFromConcept} />
-        </section>
+          {activeView === 'passes' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <DisasterPassPlanner onSelectSatellite={handleSelectSatelliteFromConcept} />
+            </section>
+          )}
 
-        {/* 4. Live Rocket Launch Radar */}
-        <section id="launches" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <LaunchTracker />
-        </section>
+          {activeView === 'launches' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <LaunchTracker />
+            </section>
+          )}
 
-        {/* 3. Space Concepts in Simple Language (Dual-Mode) */}
-        <section id="concepts" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <ConceptVisualizer onSelectSatellite={handleSelectSatelliteFromConcept} />
-        </section>
+          {activeView === 'concepts' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <ConceptVisualizer onSelectSatellite={handleSelectSatelliteFromConcept} />
+            </section>
+          )}
 
-        {/* 4. Personalized Space Dashboard */}
-        <section id="dashboard" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <PersonalizedDashboard />
-        </section>
+          {activeView === 'dashboard' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <PersonalizedDashboard />
+            </section>
+          )}
 
-        {/* 7. Ask ORBITLY AI Space Assistant */}
-        <section id="assistant" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <AskOrbitlyAssistant
-            currentSatelliteId={selectedSatellite?.satellite.id}
-            currentSatelliteName={selectedSatellite?.satellite.name}
-          />
-        </section>
+          {activeView === 'assistant' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <AskOrbitlyAssistant
+                currentSatelliteId={selectedSatellite?.satellite.id}
+                currentSatelliteName={selectedSatellite?.satellite.name}
+              />
+            </section>
+          )}
 
-        {/* 8. Physics & Telemetry Validation Suite */}
-        <section id="validation" className="max-w-7xl mx-auto px-6 scroll-mt-20">
-          <ValidationPanel />
-        </section>
+          {activeView === 'validation' && (
+            <section className="max-w-7xl mx-auto px-6">
+              <ValidationPanel />
+            </section>
+          )}
+        </div>
 
-        <DataSources />
         <Footer />
-      </div>
+      </main>
     </div>
   )
 }
