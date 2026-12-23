@@ -6,13 +6,13 @@ import {
   Rocket,
   BookOpen,
   LayoutDashboard,
-  Sparkles,
+  MessageSquare,
   FlaskConical,
   Menu,
   X,
   LogIn,
   LogOut,
-  Trophy,
+  User,
 } from 'lucide-react'
 import { SearchBar } from './components/SearchBar'
 import { SatellitePanel } from './components/SatellitePanel'
@@ -31,50 +31,7 @@ import { useFeaturedSatellites, useSelectSatellite } from './hooks/useSatellites
 import { useOrbitlyStore } from './store/orbitly'
 import './index.css'
 
-// Lazy-load the heavy 3D globe
 const Globe3D = lazy(() => import('./components/Globe3D').then((m) => ({ default: m.Globe3D })))
-
-// ──────────────────────────────────────────────────
-// Background star particles
-// ──────────────────────────────────────────────────
-function StarField() {
-  return (
-    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-      {Array.from({ length: 150 }).map((_, i) => (
-        <div
-          key={i}
-          className="star"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            width: `${Math.random() * 2 + 1}px`,
-            height: `${Math.random() * 2 + 1}px`,
-            '--duration': `${Math.random() * 4 + 2}s`,
-            '--delay': `${Math.random() * 4}s`,
-          } as React.CSSProperties}
-        />
-      ))}
-    </div>
-  )
-}
-
-// ──────────────────────────────────────────────────
-// Grid overlay
-// ──────────────────────────────────────────────────
-function GridOverlay() {
-  return (
-    <div
-      className="fixed inset-0 pointer-events-none z-0 opacity-30"
-      style={{
-        backgroundImage: `
-          linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px)
-        `,
-        backgroundSize: '60px 60px',
-      }}
-    />
-  )
-}
 
 type ViewId =
   | 'explore'
@@ -89,23 +46,18 @@ type ViewId =
 const MENU_ITEMS: Array<{
   id: ViewId
   label: string
-  sublabel: string
   icon: typeof Globe2
-  accent: string
 }> = [
-  { id: 'explore', label: '3D Orbit Map', sublabel: 'Live SGP4 Globe & Search', icon: Globe2, accent: 'text-cyan-400' },
-  { id: 'conjunctions', label: 'Debris Radar', sublabel: 'Collision & Δv Screening', icon: ShieldAlert, accent: 'text-rose-400' },
-  { id: 'passes', label: 'Disaster EO', sublabel: 'Climate & Crisis Passes', icon: SatelliteDish, accent: 'text-emerald-400' },
-  { id: 'launches', label: 'Rocket Radar', sublabel: 'Live Launch Countdowns', icon: Rocket, accent: 'text-amber-400' },
-  { id: 'concepts', label: 'Space Concepts', sublabel: 'ELI10 & College Physics', icon: BookOpen, accent: 'text-indigo-400' },
-  { id: 'dashboard', label: 'My Dashboard', sublabel: 'Role-Based Telemetry', icon: LayoutDashboard, accent: 'text-purple-400' },
-  { id: 'assistant', label: 'Ask ORBITLY AI', sublabel: 'Gemini Telemetry Chat', icon: Sparkles, accent: 'text-cyan-300' },
-  { id: 'validation', label: 'Validation Suite', sublabel: 'Live SGP4 Accuracy', icon: FlaskConical, accent: 'text-emerald-300' },
+  { id: 'explore', label: '3D Orbit Map', icon: Globe2 },
+  { id: 'conjunctions', label: 'Debris Radar', icon: ShieldAlert },
+  { id: 'passes', label: 'Disaster EO', icon: SatelliteDish },
+  { id: 'launches', label: 'Rocket Radar', icon: Rocket },
+  { id: 'concepts', label: 'Space Concepts', icon: BookOpen },
+  { id: 'dashboard', label: 'My Dashboard', icon: LayoutDashboard },
+  { id: 'assistant', label: 'Ask ORBITLY', icon: MessageSquare },
+  { id: 'validation', label: 'Validation', icon: FlaskConical },
 ]
 
-// ──────────────────────────────────────────────────
-// Navigation (Top bar + Side Menu)
-// ──────────────────────────────────────────────────
 function Nav({
   mobileOpen,
   onToggleMobile,
@@ -125,62 +77,56 @@ function Nav({
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-3.5 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/60">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onToggleMobile}
-            aria-label="Toggle navigation menu"
-            className="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
-          >
-            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+    <nav className="fixed top-0 left-0 right-0 z-50 h-14 px-4 sm:px-6 bg-[#07090D]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={onToggleMobile}
+          aria-label="Toggle navigation menu"
+          className="lg:hidden p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:text-white cursor-pointer"
+        >
+          {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+        </button>
 
-          {/* Logo */}
-          <div className="w-8 h-8 relative">
-            <div className="absolute inset-0 bg-cyan-500/20 rounded-full animate-pulse-slow" />
-            <svg viewBox="0 0 32 32" className="w-8 h-8 relative z-10">
-              <circle cx="16" cy="16" r="6" fill="none" stroke="#06b6d4" strokeWidth="1.5" />
-              <ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="#3b82f6" strokeWidth="1" opacity="0.5" />
-              <circle cx="28" cy="12" r="2" fill="#38bdf8" />
-            </svg>
-          </div>
-          <span className="text-white font-bold text-lg tracking-tight">ORBITLY</span>
+        <div className="flex items-center gap-2.5">
+          <svg viewBox="0 0 32 32" className="w-6 h-6">
+            <circle cx="16" cy="16" r="5" fill="none" stroke="#e4e4e7" strokeWidth="1.75" />
+            <ellipse cx="16" cy="16" rx="13" ry="5.5" fill="none" stroke="#38bdf8" strokeWidth="1.25" opacity="0.85" />
+            <circle cx="27.5" cy="13" r="2" fill="#38bdf8" />
+          </svg>
+          <span className="text-zinc-100 font-semibold text-sm tracking-wide">ORBITLY</span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono text-zinc-400">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span>CelesTrak GP · SGP4</span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full">
-            <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            <span className="text-emerald-400 text-[11px] font-mono font-semibold">
-              LIVE CelesTrak · SGP4 · Gemini AI
-            </span>
-          </div>
-
-          {user ? (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-white font-semibold">{user.username}</span>
-                <span className="text-cyan-300 font-mono">{progress?.xp ?? 0} XP</span>
-              </div>
-              <button
-                onClick={handleLogout}
-                title="Sign out"
-                className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
+        {user ? (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs">
+              <User className="w-3.5 h-3.5 text-zinc-400" />
+              <span className="text-zinc-100 font-medium">{user.username}</span>
+              <span className="text-sky-400 font-mono tabular-nums">{progress?.xp ?? 0} XP</span>
             </div>
-          ) : (
             <button
-              onClick={onOpenAuth}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition cursor-pointer"
+              onClick={handleLogout}
+              title="Sign out"
+              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-zinc-100 transition cursor-pointer"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              Sign In
+              <LogOut className="w-3.5 h-3.5" />
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            onClick={onOpenAuth}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition cursor-pointer"
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            Sign in
+          </button>
+        )}
       </div>
     </nav>
   )
@@ -202,12 +148,12 @@ function SideMenu({
   const { user, progress } = useOrbitlyStore()
 
   const list = (
-    <div className="flex flex-col h-full justify-between p-4">
+    <div className="flex flex-col h-full justify-between p-3">
       <div>
-        <div className="text-[10px] font-mono uppercase tracking-widest text-slate-500 px-3 mb-3">
-          Mission Control Views
+        <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 px-2.5 mb-2">
+          Workspace
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-0.5">
           {MENU_ITEMS.map((item) => {
             const Icon = item.icon
             const active = activeView === item.id
@@ -218,41 +164,38 @@ function SideMenu({
                   onSelect(item.id)
                   onCloseMobile()
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-[13px] transition cursor-pointer ${
                   active
-                    ? 'bg-cyan-500/15 border-cyan-500/40 text-white shadow-lg shadow-cyan-500/5'
-                    : 'bg-transparent border-transparent text-slate-400 hover:bg-slate-900/80 hover:text-slate-200'
+                    ? 'bg-white/10 text-white font-medium'
+                    : 'text-zinc-400 hover:bg-white/5 hover:text-zinc-200'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? item.accent : 'text-slate-500'}`} />
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">{item.label}</div>
-                  <div className="text-[10px] text-slate-500 truncate">{item.sublabel}</div>
-                </div>
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sky-400' : 'text-zinc-500'}`} />
+                <span className="truncate">{item.label}</span>
               </button>
             )
           })}
         </div>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-slate-800/80 space-y-3">
+      <div className="mt-6 pt-3 border-t border-white/10 space-y-2.5">
         {user && progress ? (
-          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-[11px] space-y-1.5">
-            <div className="flex items-center justify-between text-white font-semibold">
+          <div className="bg-white/[0.03] border border-white/10 rounded-lg p-3 text-[11px] space-y-1.5">
+            <div className="flex items-center justify-between text-zinc-100 font-medium">
               <span>@{user.username}</span>
-              <span className="text-amber-300 font-mono">{progress.xp} XP</span>
+              <span className="text-sky-400 font-mono tabular-nums">{progress.xp} XP</span>
             </div>
-            <div className="text-slate-400 flex justify-between">
-              <span>Satellites tracked</span>
-              <span className="text-cyan-300 font-mono">{progress.satellites_tracked.length}</span>
+            <div className="text-zinc-400 flex justify-between">
+              <span>Satellites</span>
+              <span className="text-zinc-200 font-mono tabular-nums">{progress.satellites_tracked.length}</span>
             </div>
-            <div className="text-slate-400 flex justify-between">
-              <span>Debris screened</span>
-              <span className="text-rose-300 font-mono">{progress.conjunctions_screened}</span>
+            <div className="text-zinc-400 flex justify-between">
+              <span>Screenings</span>
+              <span className="text-zinc-200 font-mono tabular-nums">{progress.conjunctions_screened}</span>
             </div>
-            <div className="text-slate-400 flex justify-between">
-              <span>EO passes planned</span>
-              <span className="text-emerald-300 font-mono">{progress.passes_planned}</span>
+            <div className="text-zinc-400 flex justify-between">
+              <span>EO Passes</span>
+              <span className="text-zinc-200 font-mono tabular-nums">{progress.passes_planned}</span>
             </div>
           </div>
         ) : (
@@ -261,34 +204,33 @@ function SideMenu({
               onCloseMobile()
               onOpenAuth()
             }}
-            className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-cyan-300 font-medium transition cursor-pointer text-center"
+            className="w-full py-2 px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300 font-medium transition cursor-pointer text-center"
           >
             Sign in to save progress
           </button>
         )}
 
-        <div className="px-2 text-[11px] text-slate-500 font-mono space-y-1">
-          <div>100% Real TLE Telemetry</div>
-          <a href="/api/health" target="_blank" className="text-cyan-400/80 hover:text-cyan-300 block">
-            /api/health · System Status ↗
-          </a>
-        </div>
+        <a
+          href="/api/health"
+          target="_blank"
+          className="block px-2 text-[11px] font-mono text-zinc-500 hover:text-zinc-300 transition"
+        >
+          System status ↗
+        </a>
       </div>
     </div>
   )
 
   return (
     <>
-      {/* Desktop fixed sidebar */}
-      <aside className="hidden lg:block fixed top-[61px] left-0 bottom-0 w-64 bg-slate-950/85 backdrop-blur-md border-r border-slate-800/70 z-40 overflow-y-auto">
+      <aside className="hidden lg:block fixed top-14 left-0 bottom-0 w-56 bg-[#07090D] border-r border-white/10 z-40 overflow-y-auto">
         {list}
       </aside>
 
-      {/* Mobile slide-over drawer */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 flex pt-[61px]">
-          <div className="fixed inset-0 bg-black/60" onClick={onCloseMobile} />
-          <aside className="relative w-72 max-w-[85vw] bg-slate-950 border-r border-slate-800 h-full overflow-y-auto z-50">
+        <div className="lg:hidden fixed inset-0 z-40 flex pt-14">
+          <div className="fixed inset-0 bg-black/70" onClick={onCloseMobile} />
+          <aside className="relative w-64 max-w-[85vw] bg-[#07090D] border-r border-white/10 h-full overflow-y-auto z-50">
             {list}
           </aside>
         </div>
@@ -297,211 +239,66 @@ function SideMenu({
   )
 }
 
-// ──────────────────────────────────────────────────
-// Hero section
-// ──────────────────────────────────────────────────
-function Hero() {
-  return (
-    <section className="relative min-h-[85vh] flex flex-col items-center justify-center px-6 pt-24 pb-12">
-      {/* Data pipeline indicator */}
-      <div className="flex items-center gap-2 mb-6">
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/30 rounded-full">
-          <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-          <span className="text-emerald-400 text-xs font-mono font-semibold">
-            LIVE CelesTrak GP Feed · SGP4 Propagated · AI Grounded
-          </span>
-        </div>
-      </div>
-
-      {/* Headline */}
-      <h1 className="text-center font-extrabold mb-6" style={{ fontSize: 'clamp(2.5rem, 6.5vw, 5rem)', lineHeight: 1.05 }}>
-        <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-300">
-          Space Data.
-        </span>
-        <br />
-        <span className="text-white">Understood by Everyone.</span>
-      </h1>
-
-      <p className="text-center text-slate-400 max-w-2xl mx-auto mb-10 text-base sm:text-lg font-light leading-relaxed">
-        Live satellite tracking, upcoming rocket launch countdowns, dual-mode plain-English orbital concepts,
-        and an intelligent conversational AI grounded in real telemetry.
-      </p>
-
-      {/* Search */}
-      <div className="w-full max-w-2xl mx-auto mb-10">
-        <SearchBar />
-      </div>
-
-      {/* Stats row */}
-      <div className="mb-4">
-        <StatsBar />
-      </div>
-    </section>
-  )
-}
-
-// ──────────────────────────────────────────────────
-// 3D Globe section + satellite panel
-// ──────────────────────────────────────────────────
-function GlobeSection() {
+function GlobeWorkspace() {
   const { selectedSatellite } = useOrbitlyStore()
 
   return (
-    <section id="explore" className="relative py-12 px-6 scroll-mt-20">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-10">
-          <div className="text-cyan-400 text-xs font-semibold uppercase tracking-widest mb-2">
-            Interactive Earth Telemetry
-          </div>
-          <h2 className="text-white text-3xl font-extrabold mb-3">
-            Live 3D Satellite Radar
-          </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            Real orbital paths computed dynamically using SGP4 mathematical models and live CelesTrak TLE feeds
-          </p>
+    <section className="px-4 sm:px-6 max-w-[1440px] mx-auto space-y-4">
+      {/* Compact top control bar: Search + Telemetry Stats */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="w-full xl:max-w-xl">
+          <SearchBar />
         </div>
+        <div className="overflow-x-auto">
+          <StatsBar />
+        </div>
+      </div>
 
-        {/* Globe + sidebar layout */}
-        <div className="relative flex flex-col lg:flex-row gap-6 items-start">
-          {/* Globe */}
-          <div
-            className="flex-1 relative rounded-3xl overflow-hidden border border-slate-800 shadow-2xl"
-            style={{ height: '70vh', minHeight: '520px', width: '100%' }}
-          >
-            <div
-              className="absolute inset-0 rounded-3xl"
-              style={{
-                background: 'radial-gradient(ellipse at center, #020c1b 0%, #000000 100%)',
-              }}
-            />
-            <Suspense
-              fallback={
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-10 h-10 border-2 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mx-auto mb-3" />
-                    <div className="text-slate-400 text-sm font-medium">Loading 3D space engine...</div>
-                  </div>
-                </div>
-              }
-            >
-              <Globe3D />
-            </Suspense>
-
-            {/* Overlay labels */}
-            <div className="absolute top-4 left-4 flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-full border border-slate-800">
-              <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-              <span className="text-slate-300 text-xs font-mono font-medium">LIVE · SGP4 Propagated</span>
-            </div>
-
-            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-              <div className="text-slate-400 text-xs bg-slate-950/70 px-3 py-1 rounded-full border border-slate-800">
-                Drag to rotate · Scroll to zoom · Click to inspect
+      {/* Main 3D Globe + Inspector */}
+      <div className="flex flex-col lg:flex-row gap-4 items-start">
+        <div
+          className="flex-1 relative rounded-xl overflow-hidden border border-white/10 bg-[#04060A]"
+          style={{ height: '74vh', minHeight: '520px', width: '100%' }}
+        >
+          <Suspense
+            fallback={
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-zinc-400 text-xs font-mono">Loading 3D globe...</div>
               </div>
-              {selectedSatellite && (
-                <div className="text-amber-300 text-xs font-mono font-bold bg-slate-950/80 px-3 py-1 rounded-full border border-amber-500/30">
-                  ◉ {selectedSatellite.satellite.name}
-                </div>
-              )}
-            </div>
+            }
+          >
+            <Globe3D />
+          </Suspense>
+
+          <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#07090D]/85 px-2.5 py-1 rounded-md border border-white/10">
+            <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full" />
+            <span className="text-zinc-300 text-[11px] font-mono">SGP4 Live</span>
           </div>
 
-          {/* Sidebar */}
-          <div className="w-full lg:w-96 flex flex-col gap-4">
-            {selectedSatellite ? (
-              <SatellitePanel />
-            ) : (
-              <div className="flex flex-col gap-4">
-                {/* Quick guide */}
-                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg">
-                  <div className="text-cyan-400 text-xs font-bold uppercase tracking-wider mb-3">
-                    Mission Control Tips
-                  </div>
-                  <ul className="space-y-2.5 text-slate-300 text-xs">
-                    <li className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-[10px]">1</span>
-                      Search by satellite name, NORAD ID, or mission type
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-[10px]">2</span>
-                      Click any satellite to project its real-time 3D orbit
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-[10px]">3</span>
-                      Ask ORBITLY AI to break down its physical mission
-                    </li>
-                  </ul>
-                </div>
-                <FeaturedSatellites />
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+            <div className="text-zinc-400 text-[11px] bg-[#07090D]/80 px-2.5 py-1 rounded-md border border-white/10">
+              Drag to rotate · Scroll to zoom · Click object to inspect
+            </div>
+            {selectedSatellite && (
+              <div className="text-amber-300 text-[11px] font-mono font-medium bg-[#07090D]/90 px-2.5 py-1 rounded-md border border-amber-500/30">
+                {selectedSatellite.satellite.name}
               </div>
             )}
           </div>
         </div>
-      </div>
-    </section>
-  )
-}
 
-// ──────────────────────────────────────────────────
-// Data sources footer section
-// ──────────────────────────────────────────────────
-function DataSources() {
-  return (
-    <section className="py-20 px-6 border-t border-slate-800/80">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-10">
-          <div className="text-cyan-400 text-xs font-semibold uppercase tracking-widest mb-2">
-            Data Integrity & Scientific Sources
-          </div>
-          <h3 className="text-white text-2xl font-bold">100% Real Orbital Telemetry</h3>
-          <p className="text-slate-400 text-xs mt-1">Grounded in authoritative space surveillance and flight logs</p>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {[
-            { name: 'CelesTrak', desc: 'Two-Line Element sets updated multiple times daily', url: 'https://celestrak.org', badge: 'Primary TLE' },
-            { name: 'SGP4 / SDP4', desc: 'Simplified General Perturbations orbital mechanics propagator', url: '#', badge: 'Astrodynamics' },
-            { name: 'Google Gemini', desc: 'Synthesizes plain-English insights from raw numbers', url: 'https://aistudio.google.com', badge: 'AI Engine' },
-            { name: 'NASA & ESA', desc: 'Space science, orbital debris tracking, and mission archives', url: 'https://nasa.gov', badge: 'Scientific Reference' },
-            { name: 'US Space Command', desc: 'NORAD catalog identification and international tracking numbers', url: '#', badge: 'Catalog Standard' },
-            { name: 'Three.js / WebGL', desc: 'GPU-accelerated realistic Earth and satellite trajectory rendering', url: 'https://threejs.org', badge: 'Visualization' },
-          ].map((s) => (
-            <div key={s.name} className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-white font-medium text-sm">{s.name}</span>
-                <span className="text-cyan-400/80 text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">{s.badge}</span>
-              </div>
-              <p className="text-slate-400 text-xs leading-relaxed">{s.desc}</p>
-            </div>
-          ))}
+        <div className="w-full lg:w-96 flex flex-col gap-4">
+          {selectedSatellite ? (
+            <SatellitePanel />
+          ) : (
+            <FeaturedSatellites />
+          )}
         </div>
       </div>
     </section>
   )
 }
 
-// ──────────────────────────────────────────────────
-// Footer
-// ──────────────────────────────────────────────────
-function Footer() {
-  return (
-    <footer className="py-10 px-6 border-t border-slate-800/80 bg-slate-950/80">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="text-slate-400 text-xs font-mono">
-          ORBITLY · Global Orbital Intelligence Platform · Real data, real physics, real orbits
-        </div>
-        <div className="flex items-center gap-6 text-slate-400 text-xs">
-          <a href="/api/health" target="_blank" className="hover:text-cyan-400 transition-colors">
-            System Health
-          </a>
-          <span className="text-slate-500">Built with FastAPI, Three.js & Tailwind</span>
-        </div>
-      </div>
-    </footer>
-  )
-}
-
-// ──────────────────────────────────────────────────
-// App root
-// ──────────────────────────────────────────────────
 export default function App() {
   useFeaturedSatellites()
   const { selectSatellite } = useSelectSatellite()
@@ -537,18 +334,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#020408] text-slate-100 selection:bg-cyan-500 selection:text-slate-950">
-      {/* Ambient effects */}
-      <StarField />
-      <GridOverlay />
-
-      {/* Scan line */}
-      <div className="scan-line" />
-
-      {/* Ambient glow orbs */}
-      <div className="fixed top-1/4 -right-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="fixed bottom-1/4 -left-32 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="min-h-screen bg-[#07090D] text-zinc-100 selection:bg-sky-500 selection:text-zinc-950">
       <Nav
         mobileOpen={mobileOpen}
         onToggleMobile={() => setMobileOpen((o) => !o)}
@@ -563,19 +349,12 @@ export default function App() {
       />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
 
-      {/* Main Content Area beside Side Menu */}
-      <main className="relative z-10 lg:pl-64 pt-[61px] min-h-screen flex flex-col justify-between">
-        <div className="py-6 space-y-8">
-          {activeView === 'explore' && (
-            <>
-              <Hero />
-              <GlobeSection />
-              <DataSources />
-            </>
-          )}
+      <main className="lg:pl-56 pt-14 min-h-screen flex flex-col justify-between">
+        <div className="py-5">
+          {activeView === 'explore' && <GlobeWorkspace />}
 
           {activeView === 'conjunctions' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <ConjunctionRadar
                 selectedSatelliteId={selectedSatellite?.satellite.id}
                 onSelectSatellite={handleSelectSatelliteFromConcept}
@@ -584,31 +363,31 @@ export default function App() {
           )}
 
           {activeView === 'passes' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <DisasterPassPlanner onSelectSatellite={handleSelectSatelliteFromConcept} />
             </section>
           )}
 
           {activeView === 'launches' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <LaunchTracker />
             </section>
           )}
 
           {activeView === 'concepts' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <ConceptVisualizer onSelectSatellite={handleSelectSatelliteFromConcept} />
             </section>
           )}
 
           {activeView === 'dashboard' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <PersonalizedDashboard />
             </section>
           )}
 
           {activeView === 'assistant' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <AskOrbitlyAssistant
                 currentSatelliteId={selectedSatellite?.satellite.id}
                 currentSatelliteName={selectedSatellite?.satellite.name}
@@ -617,13 +396,16 @@ export default function App() {
           )}
 
           {activeView === 'validation' && (
-            <section className="max-w-7xl mx-auto px-6">
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
               <ValidationPanel />
             </section>
           )}
         </div>
 
-        <Footer />
+        <footer className="py-4 px-6 border-t border-white/10 text-[11px] font-mono text-zinc-500 flex flex-wrap items-center justify-between gap-2">
+          <span>ORBITLY · Orbital Operations &amp; Earth Observation</span>
+          <span>CelesTrak GP · SGP4 · NOAA/Resource</span>
+        </footer>
       </main>
     </div>
   )

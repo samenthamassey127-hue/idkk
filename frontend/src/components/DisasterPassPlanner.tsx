@@ -45,33 +45,33 @@ export function DisasterPassPlanner({
   }, [])
 
   return (
-    <div className="bg-slate-900/75 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+    <div className="bg-[#0C1017] border border-white/10 rounded-xl p-5 sm:p-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
         <div>
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono font-bold uppercase tracking-widest mb-1.5">
+          <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono mb-1">
             <Globe2 className="w-4 h-4" />
             Earth Observation &amp; Disaster Response
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
-            Climate &amp; Crisis Satellite Pass Planner
+          <h2 className="text-xl sm:text-2xl font-semibold text-zinc-100">
+            Climate &amp; Crisis Pass Planner
           </h2>
-          <p className="text-slate-400 text-sm mt-1">
-            Computes real SGP4 overhead pass windows (AOS, Max Elevation, LOS) for Earth-Observation &amp; Weather satellites over any disaster zone.
+          <p className="text-zinc-400 text-xs sm:text-sm mt-1">
+            Real SGP4 overhead pass windows (AOS, max elevation, LOS) for weather and mapping satellites over any target zone.
           </p>
         </div>
 
         <button
           onClick={() => runPredict(lat, lon, locationName)}
           disabled={loading}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition cursor-pointer self-start lg:self-auto"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition cursor-pointer self-start lg:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {loading ? 'Computing Passes...' : 'Predict 24h Passes'}
+          {loading ? 'Computing...' : 'Predict 24h Passes'}
         </button>
       </div>
 
       {/* Preset Disaster Zones */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className="flex flex-wrap gap-2 mb-4">
         {presets.map((p) => {
           const active = locationName === p.name
           return (
@@ -83,10 +83,10 @@ export function DisasterPassPlanner({
                 setLocationName(p.name)
                 runPredict(p.lat, p.lon, p.name)
               }}
-              className={`text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ${
+              className={`text-xs px-3 py-1.5 rounded-lg border transition cursor-pointer ${
                 active
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 font-semibold'
-                  : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-600'
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-medium'
+                  : 'bg-[#07090D] border-white/10 text-zinc-400 hover:text-zinc-200'
               }`}
             >
               {p.name}
@@ -102,7 +102,7 @@ export function DisasterPassPlanner({
           value={locationName}
           onChange={(e) => setLocationName(e.target.value)}
           placeholder="Region Name"
-          className="sm:col-span-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+          className="sm:col-span-2 bg-[#07090D] border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500"
         />
         <input
           type="number"
@@ -110,7 +110,7 @@ export function DisasterPassPlanner({
           value={lat}
           onChange={(e) => setLat(Number(e.target.value))}
           placeholder="Latitude"
-          className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+          className="bg-[#07090D] border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-100 font-mono tabular-nums focus:outline-none focus:border-emerald-500"
         />
         <input
           type="number"
@@ -118,15 +118,15 @@ export function DisasterPassPlanner({
           value={lon}
           onChange={(e) => setLon(Number(e.target.value))}
           placeholder="Longitude"
-          className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+          className="bg-[#07090D] border border-white/10 rounded-lg px-3 py-2 text-xs text-zinc-100 font-mono tabular-nums focus:outline-none focus:border-emerald-500"
         />
       </div>
 
       {data && (
         <>
-          <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-4 mb-5 flex items-start gap-3">
-            <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <p className="text-slate-200 text-xs sm:text-sm leading-relaxed">{data.ai_brief}</p>
+          <div className="bg-[#07090D] border border-white/10 rounded-lg p-3.5 mb-5">
+            <div className="text-[11px] font-mono text-zinc-500 mb-1">Mission Brief</div>
+            <p className="text-zinc-200 text-xs sm:text-sm leading-relaxed">{data.ai_brief}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -134,18 +134,18 @@ export function DisasterPassPlanner({
               <div
                 key={`${p.satellite_id}-${p.aos_utc}`}
                 onClick={() => onSelectSatellite?.(p.satellite_id)}
-                className="bg-slate-950/70 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-4 transition cursor-pointer"
+                className="bg-[#07090D] border border-white/10 hover:border-emerald-500/40 rounded-lg p-4 transition cursor-pointer"
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-white font-semibold text-sm truncate">{p.satellite_name}</span>
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${qualityBadge(p.quality)}`}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-zinc-100 font-medium text-sm truncate">{p.satellite_name}</span>
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${qualityBadge(p.quality)}`}>
                     {p.max_elevation_deg}° {p.quality}
                   </span>
                 </div>
-                <div className="text-emerald-300/90 text-[11px] mb-3">{p.sensor_mission}</div>
-                <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+                <div className="text-emerald-400/90 text-[11px] mb-3">{p.sensor_mission}</div>
+                <div className="flex items-center justify-between text-[11px] text-zinc-400 font-mono tabular-nums">
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-cyan-400" />
+                    <Clock className="w-3 h-3 text-sky-400" />
                     AOS in {p.minutes_until_aos}m
                   </span>
                   <span className="flex items-center gap-1">

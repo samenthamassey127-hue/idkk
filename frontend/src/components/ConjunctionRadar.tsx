@@ -70,18 +70,18 @@ export function ConjunctionRadar({
   }, [selectedSatelliteId])
 
   return (
-    <div className="bg-slate-900/75 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+    <div className="bg-[#0C1017] border border-white/10 rounded-xl p-5 sm:p-6">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
         <div>
-          <div className="flex items-center gap-2 text-rose-400 text-xs font-mono font-bold uppercase tracking-widest mb-1.5">
+          <div className="flex items-center gap-2 text-rose-400 text-xs font-mono mb-1">
             <ShieldAlert className="w-4 h-4" />
-            Orbital Safety & Debris Collision Radar
+            Conjunction &amp; Debris Screening
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
-            Live SGP4 Conjunction Screening
+          <h2 className="text-xl sm:text-2xl font-semibold text-zinc-100">
+            Orbital Collision Risk Radar
           </h2>
-          <p className="text-slate-400 text-sm mt-1">
-            Propagates 3D ECI trajectories against tracked Cosmos-2251 debris &amp; active LEO traffic to flag close approaches and estimate avoidance Δv.
+          <p className="text-zinc-400 text-xs sm:text-sm mt-1">
+            3D SGP4 trajectory screening against Cosmos-2251 debris and nearby LEO traffic with avoidance Δv estimates.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export function ConjunctionRadar({
               setTargetId(e.target.value)
               runScreen(e.target.value)
             }}
-            className="bg-slate-950 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-500"
+            className="bg-[#07090D] border border-white/10 text-zinc-200 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-sky-500"
           >
             {TARGET_PRESETS.map((p) => (
               <option key={p.id} value={p.id}>
@@ -107,7 +107,7 @@ export function ConjunctionRadar({
           <select
             value={hours}
             onChange={(e) => setHours(Number(e.target.value))}
-            className="bg-slate-950 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2"
+            className="bg-[#07090D] border border-white/10 text-zinc-200 text-xs rounded-lg px-3 py-2"
           >
             <option value={6}>Next 6h</option>
             <option value={12}>Next 12h</option>
@@ -117,7 +117,7 @@ export function ConjunctionRadar({
           <button
             onClick={() => runScreen(targetId)}
             disabled={loading}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             {loading ? 'Screening...' : 'Screen Orbit'}
@@ -126,7 +126,7 @@ export function ConjunctionRadar({
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs mb-4">
+        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs mb-4">
           {error}
         </div>
       )}
@@ -134,31 +134,31 @@ export function ConjunctionRadar({
       {data && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
-              <div className="text-slate-400 text-[11px] uppercase">Target Altitude</div>
-              <div className="text-white text-lg font-mono font-bold">{data.target_altitude_km} km</div>
+            <div className="bg-[#07090D] border border-white/10 rounded-lg p-3.5">
+              <div className="text-zinc-500 text-[11px] font-mono">Target Altitude</div>
+              <div className="text-zinc-100 text-lg font-mono font-semibold tabular-nums">{data.target_altitude_km} km</div>
             </div>
-            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
-              <div className="text-slate-400 text-[11px] uppercase">Debris Screened</div>
-              <div className="text-cyan-300 text-lg font-mono font-bold">{data.debris_screened}</div>
+            <div className="bg-[#07090D] border border-white/10 rounded-lg p-3.5">
+              <div className="text-zinc-500 text-[11px] font-mono">Debris Screened</div>
+              <div className="text-sky-400 text-lg font-mono font-semibold tabular-nums">{data.debris_screened}</div>
             </div>
-            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
-              <div className="text-slate-400 text-[11px] uppercase">Close Approaches</div>
-              <div className="text-amber-300 text-lg font-mono font-bold">{data.alerts_count}</div>
+            <div className="bg-[#07090D] border border-white/10 rounded-lg p-3.5">
+              <div className="text-zinc-500 text-[11px] font-mono">Close Approaches</div>
+              <div className="text-amber-300 text-lg font-mono font-semibold tabular-nums">{data.alerts_count}</div>
             </div>
-            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
-              <div className="text-slate-400 text-[11px] uppercase">Highest Risk</div>
+            <div className="bg-[#07090D] border border-white/10 rounded-lg p-3.5">
+              <div className="text-zinc-500 text-[11px] font-mono">Highest Risk</div>
               <div className="mt-1">
-                <span className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${riskBadge(data.highest_risk)}`}>
+                <span className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md border ${riskBadge(data.highest_risk)}`}>
                   {data.highest_risk}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="bg-cyan-500/5 border border-cyan-500/20 rounded-2xl p-4 mb-5 flex items-start gap-3">
-            <Sparkles className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-            <p className="text-slate-200 text-xs sm:text-sm leading-relaxed">{data.ai_brief}</p>
+          <div className="bg-[#07090D] border border-white/10 rounded-lg p-3.5 mb-5">
+            <div className="text-[11px] font-mono text-zinc-500 mb-1">Operator Brief</div>
+            <p className="text-zinc-200 text-xs sm:text-sm leading-relaxed">{data.ai_brief}</p>
           </div>
 
           {data.events.length === 0 ? (
