@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { AlertTriangle, ShieldAlert, RefreshCw, Crosshair, Sparkles } from 'lucide-react'
-import { screenConjunctions } from '../api/client'
+import { screenConjunctions, trackProgress } from '../api/client'
+import { useOrbitlyStore } from '../store/orbitly'
 import type { ConjunctionScreenResponse } from '../types/satellite'
 
 const TARGET_PRESETS = [
@@ -37,12 +38,19 @@ export function ConjunctionRadar({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const { authToken, setProgress } = useOrbitlyStore()
+
   const runScreen = async (tid = targetId) => {
     setLoading(true)
     setError(null)
     try {
       const res = await screenConjunctions(tid, hours, thresholdKm)
       setData(res)
+      if (authToken) {
+        trackProgress(authToken, 'conjunction_screened', tid)
+          .then((p) => setProgress(p.progress))
+          .catch(() => {})
+      }
     } catch (e: any) {
       setError(e?.response?.data?.detail || 'Failed to run conjunction screening')
     } finally {

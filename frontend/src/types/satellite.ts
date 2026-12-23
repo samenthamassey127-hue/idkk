@@ -307,3 +307,27 @@ export interface ValidationReport {
   computed_at: string
 }
 
+export interface UserProfile {
+  id: number
+  username: string
+  email: string
+  role: string
+  created_at: string
+}
+
+export interface UserProgress {
+  xp: number
+  satellites_tracked: string[]
+  quizzes_completed: string[]
+  quiz_score: number
+  conjunctions_screened: number
+  passes_planned: number
+  updated_at: string
+}
+
+export interface AuthResponse {
+  token: string
+  user: UserProfile
+  progress: UserProgress
+}
+

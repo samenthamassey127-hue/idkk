@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { SatelliteListItem, SatelliteDetail, OrbitPath } from '../types/satellite'
+import type { SatelliteListItem, SatelliteDetail, OrbitPath, UserProfile, UserProgress } from '../types/satellite'
 
 interface OrbitlyStore {
   // Selected satellite
@@ -24,7 +24,15 @@ interface OrbitlyStore {
   isInspectModalOpen: boolean
   resetCameraTrigger: number
 
+  // Auth & Progress
+  authToken: string | null
+  user: UserProfile | null
+  progress: UserProgress | null
+
   // Actions
+  setAuth: (token: string, user: UserProfile, progress: UserProgress) => void
+  setProgress: (progress: UserProgress) => void
+  clearAuth: () => void
   setSelectedSatelliteId: (id: string | null) => void
   setSelectedSatellite: (detail: SatelliteDetail | null) => void
   setSelectedOrbitPath: (path: OrbitPath | null) => void
@@ -57,7 +65,19 @@ export const useOrbitlyStore = create<OrbitlyStore>((set) => ({
   earthViewMode: 'political',
   isInspectModalOpen: false,
   resetCameraTrigger: 0,
+  authToken: typeof window !== 'undefined' ? localStorage.getItem('orbitly_token') : null,
+  user: null,
+  progress: null,
 
+  setAuth: (token, user, progress) => {
+    if (typeof window !== 'undefined') localStorage.setItem('orbitly_token', token)
+    set({ authToken: token, user, progress })
+  },
+  setProgress: (progress) => set({ progress }),
+  clearAuth: () => {
+    if (typeof window !== 'undefined') localStorage.removeItem('orbitly_token')
+    set({ authToken: null, user: null, progress: null })
+  },
   setSelectedSatelliteId: (id) => set({ selectedSatelliteId: id }),
   setSelectedSatellite: (detail) => set({ selectedSatellite: detail }),
   setSelectedOrbitPath: (path) => set({ selectedOrbitPath: path }),

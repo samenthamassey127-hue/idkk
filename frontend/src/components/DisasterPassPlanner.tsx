@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Globe2, Compass, Clock, Sparkles, RefreshCw } from 'lucide-react'
-import { getDisasterPresets, predictPasses } from '../api/client'
+import { getDisasterPresets, predictPasses, trackProgress } from '../api/client'
+import { useOrbitlyStore } from '../store/orbitly'
 import type { DisasterZonePreset, PassPredictResponse } from '../types/satellite'
 
 function qualityBadge(q: string) {
@@ -21,11 +22,18 @@ export function DisasterPassPlanner({
   const [data, setData] = useState<PassPredictResponse | null>(null)
   const [loading, setLoading] = useState(false)
 
+  const { authToken, setProgress } = useOrbitlyStore()
+
   const runPredict = async (targetLat = lat, targetLon = lon, name = locationName) => {
     setLoading(true)
     try {
       const res = await predictPasses(targetLat, targetLon, name, 24)
       setData(res)
+      if (authToken) {
+        trackProgress(authToken, 'pass_planned', name)
+          .then((p) => setProgress(p.progress))
+          .catch(() => {})
+      }
     } finally {
       setLoading(false)
     }

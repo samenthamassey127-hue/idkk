@@ -13,7 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from config import settings
-from routers import health, search, satellites, launches, concepts, dashboard, assistant, conjunction, passes, validation
+from routers import health, search, satellites, launches, concepts, dashboard, assistant, conjunction, passes, validation, auth
+from services import db_service
 from services.satellite_service import initialize_catalog
 
 # ──────────────────────────────────────────────
@@ -59,6 +60,7 @@ async def _periodic_refresh():
 async def lifespan(app: FastAPI):
     global _refresh_task
     logger.info("ORBITLY backend starting up...")
+    db_service.init_db()
 
     # Load catalog at startup
     try:
@@ -116,6 +118,7 @@ app.include_router(assistant.router)
 app.include_router(conjunction.router)
 app.include_router(passes.router)
 app.include_router(validation.router)
+app.include_router(auth.router)
 
 
 # ──────────────────────────────────────────────

@@ -15,6 +15,9 @@ import type {
   DisasterZonePreset,
   PassPredictResponse,
   ValidationReport,
+  AuthResponse,
+  UserProfile,
+  UserProgress,
 } from '../types/satellite'
 
 const BASE_URL = import.meta.env.VITE_API_BASE || ''
@@ -133,6 +136,56 @@ export async function predictPasses(
 
 export async function getValidationReport(): Promise<ValidationReport> {
   const { data } = await api.get<ValidationReport>('/api/validation')
+  return data
+}
+
+// ── Auth & User Progress ───────────────────────
+
+export async function registerUser(
+  username: string,
+  email: string,
+  password: string,
+  role = 'student'
+): Promise<AuthResponse> {
+  const { data } = await api.post<AuthResponse>('/api/auth/register', {
+    username,
+    email,
+    password,
+    role,
+  })
+  return data
+}
+
+export async function loginUser(identifier: string, password: string): Promise<AuthResponse> {
+  const { data } = await api.post<AuthResponse>('/api/auth/login', {
+    identifier,
+    password,
+  })
+  return data
+}
+
+export async function getMe(token: string): Promise<{ user: UserProfile; progress: UserProgress }> {
+  const { data } = await api.get<{ user: UserProfile; progress: UserProgress }>('/api/auth/me', {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  return data
+}
+
+export async function logoutUser(token: string): Promise<void> {
+  await api.post('/api/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } })
+}
+
+export async function trackProgress(
+  token: string,
+  eventType: 'satellite_viewed' | 'quiz_answered' | 'conjunction_screened' | 'pass_planned',
+  itemId?: string,
+  correct = false
+): Promise<{ progress: UserProgress }> {
+  const { data } = await api.post<{ progress: UserProgress }>(
+    '/api/progress/track',
+    { event_type: eventType, item_id: itemId, correct },
+    { headers: { Authorization: `Bearer ${token}` } }
+  )
   return data
 }
 

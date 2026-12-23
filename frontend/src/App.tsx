@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useState, useEffect } from 'react'
 import {
   Globe2,
   ShieldAlert,
@@ -10,6 +10,9 @@ import {
   FlaskConical,
   Menu,
   X,
+  LogIn,
+  LogOut,
+  Trophy,
 } from 'lucide-react'
 import { SearchBar } from './components/SearchBar'
 import { SatellitePanel } from './components/SatellitePanel'
@@ -22,6 +25,8 @@ import { AskOrbitlyAssistant } from './components/AskOrbitlyAssistant'
 import { ConjunctionRadar } from './components/ConjunctionRadar'
 import { DisasterPassPlanner } from './components/DisasterPassPlanner'
 import { ValidationPanel } from './components/ValidationPanel'
+import { AuthModal } from './components/AuthModal'
+import { getMe, logoutUser, trackProgress } from './api/client'
 import { useFeaturedSatellites, useSelectSatellite } from './hooks/useSatellites'
 import { useOrbitlyStore } from './store/orbitly'
 import './index.css'
@@ -86,17 +91,16 @@ const MENU_ITEMS: Array<{
   label: string
   sublabel: string
   icon: typeof Globe2
-  badge?: string
   accent: string
 }> = [
   { id: 'explore', label: '3D Orbit Map', sublabel: 'Live SGP4 Globe & Search', icon: Globe2, accent: 'text-cyan-400' },
-  { id: 'conjunctions', label: 'Debris Radar', sublabel: 'Collision & Δv Screening', icon: ShieldAlert, badge: 'NEW', accent: 'text-rose-400' },
-  { id: 'passes', label: 'Disaster EO', sublabel: 'Climate & Crisis Passes', icon: SatelliteDish, badge: 'NEW', accent: 'text-emerald-400' },
+  { id: 'conjunctions', label: 'Debris Radar', sublabel: 'Collision & Δv Screening', icon: ShieldAlert, accent: 'text-rose-400' },
+  { id: 'passes', label: 'Disaster EO', sublabel: 'Climate & Crisis Passes', icon: SatelliteDish, accent: 'text-emerald-400' },
   { id: 'launches', label: 'Rocket Radar', sublabel: 'Live Launch Countdowns', icon: Rocket, accent: 'text-amber-400' },
   { id: 'concepts', label: 'Space Concepts', sublabel: 'ELI10 & College Physics', icon: BookOpen, accent: 'text-indigo-400' },
   { id: 'dashboard', label: 'My Dashboard', sublabel: 'Role-Based Telemetry', icon: LayoutDashboard, accent: 'text-purple-400' },
   { id: 'assistant', label: 'Ask ORBITLY AI', sublabel: 'Gemini Telemetry Chat', icon: Sparkles, accent: 'text-cyan-300' },
-  { id: 'validation', label: 'Validation Suite', sublabel: 'Live SGP4 Accuracy', icon: FlaskConical, badge: '4/4', accent: 'text-emerald-300' },
+  { id: 'validation', label: 'Validation Suite', sublabel: 'Live SGP4 Accuracy', icon: FlaskConical, accent: 'text-emerald-300' },
 ]
 
 // ──────────────────────────────────────────────────
@@ -105,10 +109,21 @@ const MENU_ITEMS: Array<{
 function Nav({
   mobileOpen,
   onToggleMobile,
+  onOpenAuth,
 }: {
   mobileOpen: boolean
   onToggleMobile: () => void
+  onOpenAuth: () => void
 }) {
+  const { user, progress, authToken, clearAuth } = useOrbitlyStore()
+
+  const handleLogout = async () => {
+    if (authToken) {
+      await logoutUser(authToken).catch(() => {})
+    }
+    clearAuth()
+  }
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-3.5 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/60">
       <div className="flex items-center justify-between">
@@ -131,16 +146,40 @@ function Nav({
             </svg>
           </div>
           <span className="text-white font-bold text-lg tracking-tight">ORBITLY</span>
-          <span className="text-cyan-400/80 text-xs font-mono ml-1 px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
-            v2.0 PRO
-          </span>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full">
-          <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-          <span className="text-emerald-400 text-[11px] font-mono font-semibold">
-            LIVE CelesTrak · SGP4 · Gemini AI
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full">
+            <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+            <span className="text-emerald-400 text-[11px] font-mono font-semibold">
+              LIVE CelesTrak · SGP4 · Gemini AI
+            </span>
+          </div>
+
+          {user ? (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+                <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-white font-semibold">{user.username}</span>
+                <span className="text-cyan-300 font-mono">{progress?.xp ?? 0} XP</span>
+              </div>
+              <button
+                onClick={handleLogout}
+                title="Sign out"
+                className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-semibold transition cursor-pointer"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              Sign In
+            </button>
+          )}
         </div>
       </div>
     </nav>
@@ -152,12 +191,16 @@ function SideMenu({
   onSelect,
   mobileOpen,
   onCloseMobile,
+  onOpenAuth,
 }: {
   activeView: ViewId
   onSelect: (id: ViewId) => void
   mobileOpen: boolean
   onCloseMobile: () => void
+  onOpenAuth: () => void
 }) {
+  const { user, progress } = useOrbitlyStore()
+
   const list = (
     <div className="flex flex-col h-full justify-between p-4">
       <div>
@@ -175,35 +218,61 @@ function SideMenu({
                   onSelect(item.id)
                   onCloseMobile()
                 }}
-                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition cursor-pointer border ${
                   active
                     ? 'bg-cyan-500/15 border-cyan-500/40 text-white shadow-lg shadow-cyan-500/5'
                     : 'bg-transparent border-transparent text-slate-400 hover:bg-slate-900/80 hover:text-slate-200'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? item.accent : 'text-slate-500'}`} />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold truncate">{item.label}</div>
-                    <div className="text-[10px] text-slate-500 truncate">{item.sublabel}</div>
-                  </div>
+                <Icon className={`w-4 h-4 shrink-0 ${active ? item.accent : 'text-slate-500'}`} />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">{item.label}</div>
+                  <div className="text-[10px] text-slate-500 truncate">{item.sublabel}</div>
                 </div>
-                {item.badge && (
-                  <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-slate-700 shrink-0">
-                    {item.badge}
-                  </span>
-                )}
               </button>
             )
           })}
         </div>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-slate-800/80 px-2 text-[11px] text-slate-500 font-mono space-y-1">
-        <div>100% Real TLE Telemetry</div>
-        <a href="/api/health" target="_blank" className="text-cyan-400/80 hover:text-cyan-300 block">
-          /api/health · System Status ↗
-        </a>
+      <div className="mt-6 pt-4 border-t border-slate-800/80 space-y-3">
+        {user && progress ? (
+          <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-[11px] space-y-1.5">
+            <div className="flex items-center justify-between text-white font-semibold">
+              <span>@{user.username}</span>
+              <span className="text-amber-300 font-mono">{progress.xp} XP</span>
+            </div>
+            <div className="text-slate-400 flex justify-between">
+              <span>Satellites tracked</span>
+              <span className="text-cyan-300 font-mono">{progress.satellites_tracked.length}</span>
+            </div>
+            <div className="text-slate-400 flex justify-between">
+              <span>Debris screened</span>
+              <span className="text-rose-300 font-mono">{progress.conjunctions_screened}</span>
+            </div>
+            <div className="text-slate-400 flex justify-between">
+              <span>EO passes planned</span>
+              <span className="text-emerald-300 font-mono">{progress.passes_planned}</span>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => {
+              onCloseMobile()
+              onOpenAuth()
+            }}
+            className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-cyan-300 font-medium transition cursor-pointer text-center"
+          >
+            Sign in to save progress
+          </button>
+        )}
+
+        <div className="px-2 text-[11px] text-slate-500 font-mono space-y-1">
+          <div>100% Real TLE Telemetry</div>
+          <a href="/api/health" target="_blank" className="text-cyan-400/80 hover:text-cyan-300 block">
+            /api/health · System Status ↗
+          </a>
+        </div>
       </div>
     </div>
   )
@@ -436,9 +505,25 @@ function Footer() {
 export default function App() {
   useFeaturedSatellites()
   const { selectSatellite } = useSelectSatellite()
-  const { selectedSatellite } = useOrbitlyStore()
+  const { selectedSatellite, authToken, setAuth, setProgress, clearAuth } = useOrbitlyStore()
   const [activeView, setActiveView] = useState<ViewId>('explore')
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
+
+  useEffect(() => {
+    if (!authToken) return
+    getMe(authToken)
+      .then((res) => setAuth(authToken, res.user, res.progress))
+      .catch(() => clearAuth())
+  }, [])
+
+  useEffect(() => {
+    if (authToken && selectedSatellite?.satellite.id) {
+      trackProgress(authToken, 'satellite_viewed', selectedSatellite.satellite.id)
+        .then((res) => setProgress(res.progress))
+        .catch(() => {})
+    }
+  }, [selectedSatellite?.satellite.id])
 
   const handleSelectView = (view: ViewId) => {
     setActiveView(view)
@@ -464,13 +549,19 @@ export default function App() {
       <div className="fixed top-1/4 -right-32 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-1/4 -left-32 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <Nav mobileOpen={mobileOpen} onToggleMobile={() => setMobileOpen((o) => !o)} />
+      <Nav
+        mobileOpen={mobileOpen}
+        onToggleMobile={() => setMobileOpen((o) => !o)}
+        onOpenAuth={() => setAuthOpen(true)}
+      />
       <SideMenu
         activeView={activeView}
         onSelect={handleSelectView}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
+        onOpenAuth={() => setAuthOpen(true)}
       />
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
 
       {/* Main Content Area beside Side Menu */}
       <main className="relative z-10 lg:pl-64 pt-[61px] min-h-screen flex flex-col justify-between">
