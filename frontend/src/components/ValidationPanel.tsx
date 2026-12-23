@@ -22,7 +22,7 @@ export function ValidationPanel() {
   }, [])
 
   return (
-    <div className="bg-[#0C1017] border border-white/10 rounded-xl p-5 sm:p-6">
+    <div className="liquid-glass rounded-2xl p-6 sm:p-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
         <div>
           <div className="flex items-center gap-2 text-sky-400 text-xs font-mono mb-1">

@@ -198,3 +198,75 @@ class ValidationReport(BaseModel):
     debris_tracked: int
     checks: List[ValidationCheck]
     computed_at: datetime
+
+
+# ── ML Solar-Storm Orbital Decay Predictor ───────────────
+class SpaceWeatherStatus(BaseModel):
+    kp_index: float
+    f107_flux: float
+    storm_level: str                 # QUIET, ACTIVE, G1 MINOR STORM, G2+ GEOMAGNETIC STORM
+    source: str
+    observed_at: datetime
+
+
+class DecayCurvePoint(BaseModel):
+    day: int
+    quiet_alt_km: float
+    storm_alt_km: float
+
+
+class DecayPredictResponse(BaseModel):
+    satellite_id: str
+    satellite_name: str
+    current_altitude_km: float
+    bstar_drag: float
+    space_weather: SpaceWeatherStatus
+    quiet_decay_km_per_week: float
+    storm_decay_km_per_week: float
+    drag_anomaly_multiplier: float
+    estimated_lifetime_days: Optional[float] = None
+    lifetime_label: str
+    reentry_risk: str                # CRITICAL, ELEVATED, MODERATE, NOMINAL
+    decay_curve: List[DecayCurvePoint]
+    ai_brief: str
+    computed_at: datetime
+
+
+# ── Interactive Dodge-Maneuver Simulator ─────────────────
+class DodgeCurvePoint(BaseModel):
+    delta_v_m_s: float
+    miss_distance_km: float
+
+
+class DodgeSimulateResponse(BaseModel):
+    target_id: str
+    target_name: str
+    baseline_miss_km: float
+    delta_v_m_s: float
+    lead_orbits: int
+    new_miss_km: float
+    separation_gain_km: float
+    altitude_change_km: float
+    fuel_mass_fraction_pct: float
+    safe_clearance: bool             # >= 10 km miss distance
+    curve: List[DodgeCurvePoint]
+
+
+# ── Orbital Shell Debris Congestion Heatmap ──────────────
+class AltitudeShellBin(BaseModel):
+    shell_label: str
+    min_alt_km: int
+    max_alt_km: int
+    total_objects: int
+    payloads: int
+    debris: int
+    rocket_bodies: int
+    congestion_index: int            # 0 - 100 normalized
+    kessler_risk: str                # CRITICAL, HIGH, MODERATE, LOW
+
+
+class ShellCongestionResponse(BaseModel):
+    total_leo_objects: int
+    peak_shell: str
+    shells: List[AltitudeShellBin]
+    computed_at: datetime

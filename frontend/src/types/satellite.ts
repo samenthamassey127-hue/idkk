@@ -331,3 +331,72 @@ export interface AuthResponse {
   progress: UserProgress
 }
 
+export interface SpaceWeatherStatus {
+  kp_index: number
+  f107_flux: number
+  storm_level: string
+  source: string
+  observed_at: string
+}
+
+export interface DecayCurvePoint {
+  day: number
+  quiet_alt_km: number
+  storm_alt_km: number
+}
+
+export interface DecayPredictResponse {
+  satellite_id: string
+  satellite_name: string
+  current_altitude_km: number
+  bstar_drag: number
+  space_weather: SpaceWeatherStatus
+  quiet_decay_km_per_week: number
+  storm_decay_km_per_week: number
+  drag_anomaly_multiplier: number
+  estimated_lifetime_days: number | null
+  lifetime_label: string
+  reentry_risk: string
+  decay_curve: DecayCurvePoint[]
+  ai_brief: string
+  computed_at: string
+}
+
+export interface DodgeCurvePoint {
+  delta_v_m_s: number
+  miss_distance_km: number
+}
+
+export interface DodgeSimulateResponse {
+  target_id: string
+  target_name: string
+  baseline_miss_km: number
+  delta_v_m_s: number
+  lead_orbits: number
+  new_miss_km: number
+  separation_gain_km: number
+  altitude_change_km: number
+  fuel_mass_fraction_pct: number
+  safe_clearance: boolean
+  curve: DodgeCurvePoint[]
+}
+
+export interface AltitudeShellBin {
+  shell_label: string
+  min_alt_km: number
+  max_alt_km: number
+  total_objects: number
+  payloads: number
+  debris: number
+  rocket_bodies: number
+  congestion_index: number
+  kessler_risk: string
+}
+
+export interface ShellCongestionResponse {
+  total_leo_objects: number
+  peak_shell: string
+  shells: AltitudeShellBin[]
+  computed_at: string
+}
+

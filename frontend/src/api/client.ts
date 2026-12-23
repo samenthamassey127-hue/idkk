@@ -18,6 +18,9 @@ import type {
   AuthResponse,
   UserProfile,
   UserProgress,
+  DecayPredictResponse,
+  DodgeSimulateResponse,
+  ShellCongestionResponse,
 } from '../types/satellite'
 
 const BASE_URL = import.meta.env.VITE_API_BASE || ''
@@ -186,6 +189,37 @@ export async function trackProgress(
     { event_type: eventType, item_id: itemId, correct },
     { headers: { Authorization: `Bearer ${token}` } }
   )
+  return data
+}
+
+// ── ML Solar-Storm Decay, Dodge Sim & Congestion ─
+
+export async function predictOrbitalDecay(targetId = '25544'): Promise<DecayPredictResponse> {
+  const { data } = await api.get<DecayPredictResponse>('/api/decay/predict', {
+    params: { target_id: targetId },
+  })
+  return data
+}
+
+export async function simulateDodgeManeuver(
+  targetId = '25544',
+  baselineMissKm = 2.4,
+  deltaVmS = 0.5,
+  leadOrbits = 3
+): Promise<DodgeSimulateResponse> {
+  const { data } = await api.get<DodgeSimulateResponse>('/api/conjunctions/simulate', {
+    params: {
+      target_id: targetId,
+      baseline_miss_km: baselineMissKm,
+      delta_v_m_s: deltaVmS,
+      lead_orbits: leadOrbits,
+    },
+  })
+  return data
+}
+
+export async function getShellCongestion(): Promise<ShellCongestionResponse> {
+  const { data } = await api.get<ShellCongestionResponse>('/api/conjunctions/congestion')
   return data
 }
 

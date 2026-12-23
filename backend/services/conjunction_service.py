@@ -10,7 +10,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from config import settings
-from models.features import ConjunctionEvent, ConjunctionScreenResponse
+from models.features import (
+    AltitudeShellBin,
+    ConjunctionEvent,
+    ConjunctionScreenResponse,
+    DodgeCurvePoint,
+    DodgeSimulateResponse,
+    ShellCongestionResponse,
+)
 from services import satellite_service
 
 logger = logging.getLogger(__name__)
@@ -224,4 +231,137 @@ async def screen_conjunctions(
         events=top_events,
         ai_brief=ai_brief,
         computed_at=now,
+    )
+
+
+async def simulate_dodge_maneuver(
+    target_id: str = "25544",
+    baseline_miss_km: float = 2.4,
+    delta_v_m_s: float = 0.5,
+    lead_orbits: int = 3,
+) -> DodgeSimulateResponse:
+    """
+    Compute orbital phasing separation gained from an in-track prograde burn
+    of `delta_v_m_s` applied `lead_orbits` prior to Time of Closest Approach.
+    """
+    target = await satellite_service.get_satellite_by_id(target_id)
+    target_name = target.name if target else f"NORAD #{target_id}"
+    alt_km = (target.derived.altitude_km if target and target.derived and target.derived.altitude_km else 420.0)
+
+    r_km = 6371.0 + max(alt_km, 200.0)
+    mu = 398600.4418
+    v_orb_km_s = math.sqrt(mu / r_km)
+    period_s = 2.0 * math.pi * math.sqrt((r_km ** 3) / mu)
+
+    def _calc_miss(dv_ms: float) -> tuple[float, float]:
+        dv_km_s = dv_ms / 1000.0
+        # Semi-major axis shift from tangential burn: da = (2 * r^2 * v / mu) * dv = 2 * r * dv / v
+        da_km = (2.0 * r_km * dv_km_s) / v_orb_km_s
+        # In-track phase drift per orbit: d_s = 3 * pi * da per orbit
+        in_track_shift = 3.0 * math.pi * da_km * max(1, lead_orbits)
+        # Combined radial + in-track clearance
+        new_miss = math.sqrt(baseline_miss_km ** 2 + in_track_shift ** 2 + da_km ** 2)
+        return round(new_miss, 2), round(da_km, 3)
+
+    new_miss, da_km = _calc_miss(delta_v_m_s)
+    # Tsiolkovsky propellant fraction for Isp = 220s hydrazine thruster
+    isp_ve = 220.0 * 9.80665
+    fuel_pct = (1.0 - math.exp(-delta_v_m_s / isp_ve)) * 100.0
+
+    curve = []
+    for dv in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 2.0]:
+        m_km, _ = _calc_miss(dv)
+        curve.append(DodgeCurvePoint(delta_v_m_s=dv, miss_distance_km=m_km))
+
+    return DodgeSimulateResponse(
+        target_id=target_id,
+        target_name=target_name,
+        baseline_miss_km=round(baseline_miss_km, 2),
+        delta_v_m_s=round(delta_v_m_s, 2),
+        lead_orbits=lead_orbits,
+        new_miss_km=new_miss,
+        separation_gain_km=round(max(0.0, new_miss - baseline_miss_km), 2),
+        altitude_change_km=da_km,
+        fuel_mass_fraction_pct=round(fuel_pct, 4),
+        safe_clearance=(new_miss >= 10.0),
+        curve=curve,
+    )
+
+
+def get_shell_congestion() -> ShellCongestionResponse:
+    """Bin all tracked catalog objects into altitude shells to visualize Kessler danger zones."""
+    all_sats = satellite_service.get_all_satellites()
+    bins_def = [
+        ("200–400 km", 200, 400),
+        ("400–600 km", 400, 600),
+        ("600–800 km", 600, 800),
+        ("800–1000 km", 800, 1000),
+        ("1000–1200 km", 1000, 1200),
+        ("1200–2000 km", 1200, 2000),
+    ]
+    counts = {
+        label: {"payloads": 0, "debris": 0, "rocket_bodies": 0}
+        for label, _, _ in bins_def
+    }
+
+    total_leo = 0
+    for sat in all_sats:
+        alt = sat.derived.altitude_km if sat.derived and sat.derived.altitude_km else None
+        if alt is None or alt < 200 or alt >= 2000:
+            continue
+        total_leo += 1
+        for label, lo, hi in bins_def:
+            if lo <= alt < hi:
+                if sat.object_type == "DEBRIS":
+                    counts[label]["debris"] += 1
+                elif sat.object_type == "ROCKET BODY":
+                    counts[label]["rocket_bodies"] += 1
+                else:
+                    counts[label]["payloads"] += 1
+                break
+
+    max_tot = max(
+        (v["payloads"] + v["debris"] + v["rocket_bodies"] for v in counts.values()),
+        default=1,
+    )
+    max_tot = max(max_tot, 1)
+
+    shells: list[AltitudeShellBin] = []
+    peak_shell = bins_def[0][0]
+    peak_val = -1
+
+    for label, lo, hi in bins_def:
+        c = counts[label]
+        tot = c["payloads"] + c["debris"] + c["rocket_bodies"]
+        if tot > peak_val:
+            peak_val = tot
+            peak_shell = label
+        idx = int(round((tot / max_tot) * 100))
+        if c["debris"] >= 100 or idx >= 75:
+            risk = "CRITICAL"
+        elif c["debris"] >= 30 or idx >= 45:
+            risk = "HIGH"
+        elif tot >= 25:
+            risk = "MODERATE"
+        else:
+            risk = "LOW"
+        shells.append(
+            AltitudeShellBin(
+                shell_label=label,
+                min_alt_km=lo,
+                max_alt_km=hi,
+                total_objects=tot,
+                payloads=c["payloads"],
+                debris=c["debris"],
+                rocket_bodies=c["rocket_bodies"],
+                congestion_index=idx,
+                kessler_risk=risk,
+            )
+        )
+
+    return ShellCongestionResponse(
+        total_leo_objects=total_leo,
+        peak_shell=peak_shell,
+        shells=shells,
+        computed_at=datetime.now(timezone.utc),
     )

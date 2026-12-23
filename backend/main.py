@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from config import settings
-from routers import health, search, satellites, launches, concepts, dashboard, assistant, conjunction, passes, validation, auth
+from routers import health, search, satellites, launches, concepts, dashboard, assistant, conjunction, passes, validation, auth, decay
 from services import db_service
 from services.satellite_service import initialize_catalog
 
@@ -119,6 +119,7 @@ app.include_router(conjunction.router)
 app.include_router(passes.router)
 app.include_router(validation.router)
 app.include_router(auth.router)
+app.include_router(decay.router)
 
 
 # ──────────────────────────────────────────────

@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   FlaskConical,
+  Sun,
   Menu,
   X,
   LogIn,
@@ -24,6 +25,7 @@ import { PersonalizedDashboard } from './components/PersonalizedDashboard'
 import { AskOrbitlyAssistant } from './components/AskOrbitlyAssistant'
 import { ConjunctionRadar } from './components/ConjunctionRadar'
 import { DisasterPassPlanner } from './components/DisasterPassPlanner'
+import { SolarDecayPanel } from './components/SolarDecayPanel'
 import { ValidationPanel } from './components/ValidationPanel'
 import { AuthModal } from './components/AuthModal'
 import { getMe, logoutUser, trackProgress } from './api/client'
@@ -36,6 +38,7 @@ const Globe3D = lazy(() => import('./components/Globe3D').then((m) => ({ default
 type ViewId =
   | 'explore'
   | 'conjunctions'
+  | 'decay'
   | 'passes'
   | 'launches'
   | 'concepts'
@@ -50,6 +53,7 @@ const MENU_ITEMS: Array<{
 }> = [
   { id: 'explore', label: '3D Orbit Map', icon: Globe2 },
   { id: 'conjunctions', label: 'Debris Radar', icon: ShieldAlert },
+  { id: 'decay', label: 'Solar Decay ML', icon: Sun },
   { id: 'passes', label: 'Disaster EO', icon: SatelliteDish },
   { id: 'launches', label: 'Rocket Radar', icon: Rocket },
   { id: 'concepts', label: 'Space Concepts', icon: BookOpen },
@@ -77,7 +81,7 @@ function Nav({
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 h-14 px-4 sm:px-6 bg-[#07090D]/95 backdrop-blur-md border-b border-white/10 flex items-center justify-between">
+    <nav className="fixed top-0 left-0 right-0 z-50 h-14 px-4 sm:px-6 bg-white/[0.03] backdrop-blur-xl border-b border-white/15 flex items-center justify-between">
       <div className="flex items-center gap-3">
         <button
           onClick={onToggleMobile}
@@ -223,14 +227,14 @@ function SideMenu({
 
   return (
     <>
-      <aside className="hidden lg:block fixed top-14 left-0 bottom-0 w-56 bg-[#07090D] border-r border-white/10 z-40 overflow-y-auto">
+      <aside className="hidden lg:block fixed top-14 left-0 bottom-0 w-56 bg-white/[0.025] backdrop-blur-xl border-r border-white/12 z-40 overflow-y-auto">
         {list}
       </aside>
 
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-40 flex pt-14">
           <div className="fixed inset-0 bg-black/70" onClick={onCloseMobile} />
-          <aside className="relative w-64 max-w-[85vw] bg-[#07090D] border-r border-white/10 h-full overflow-y-auto z-50">
+          <aside className="relative w-64 max-w-[85vw] bg-[#07090D]/95 backdrop-blur-xl border-r border-white/15 h-full overflow-y-auto z-50">
             {list}
           </aside>
         </div>
@@ -359,6 +363,12 @@ export default function App() {
                 selectedSatelliteId={selectedSatellite?.satellite.id}
                 onSelectSatellite={handleSelectSatelliteFromConcept}
               />
+            </section>
+          )}
+
+          {activeView === 'decay' && (
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6">
+              <SolarDecayPanel selectedSatelliteId={selectedSatellite?.satellite.id} />
             </section>
           )}
 
